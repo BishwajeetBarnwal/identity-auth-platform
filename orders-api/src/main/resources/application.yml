@@ -1,0 +1,24 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: orders-api
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Keys are fetched from the issuer's JWK set and cached; the issuer claim is validated
+          issuer-uri: ${ISSUER_URI:http://localhost:9000}
+          jwk-set-uri: ${JWK_SET_URI:http://localhost:9000/oauth2/jwks}
+
+orders:
+  rate-limit:
+    capacity: 20
+    refill-per-second: 10
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

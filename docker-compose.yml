@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+  auth-server:
+    build:
+      context: .
+      dockerfile: auth-server/Dockerfile
+    ports:
+      - "9000:9000"
+    environment:
+      DB_HOST: postgres
+      # Tokens must carry the issuer that clients and the resource server use to reach this server
+      ISSUER_URI: http://localhost:9000
+      SERVICE_CLIENT_SECRET: local-reporting-secret
+      IDENTITY_ADMIN_PASSWORD: Local-Admin-Only-2026
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  orders-api:
+    build:
+      context: .
+      dockerfile: orders-api/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ISSUER_URI: http://localhost:9000
+      JWK_SET_URI: http://auth-server:9000/oauth2/jwks
+    depends_on:
+      - auth-server
